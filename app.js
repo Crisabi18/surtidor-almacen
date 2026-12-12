@@ -9,6 +9,19 @@ if("serviceWorker" in navigator){
 let productos = [];
 let indiceActual = -1;
 
+function guardarDatos() {
+
+    localStorage.setItem(
+        "surtidor_productos",
+        JSON.stringify(productos)
+    );
+
+}
+
+localStorage.setItem(
+    "surtidor_indice",
+    indiceActual
+);
 
 function normalizarTexto(texto) {
     return String(texto || "")
@@ -213,6 +226,7 @@ document.getElementById("estado").textContent =
     `${productos.length} productos encontrados`;
 
     renderLista();
+    guardarDatos();
 }
 
 function renderLista() {
@@ -483,6 +497,8 @@ function guardarSurtido(indice){
 
     }
 
+    guardarDatos();
+
 renderLista();
 
 if(indice < productos.length - 1){
@@ -506,6 +522,8 @@ function sinExistencia(indice){
 
     productos[indice].estado =
         "SIN EXISTENCIA";
+
+    guardarDatos();
 
 renderLista();
 
@@ -545,3 +563,37 @@ function cerrarModal(){
         .classList.add("oculto");
 
 }
+
+function limpiarLista(){
+
+    productos = [];
+
+    localStorage.removeItem(
+        "surtidor_productos"
+    );
+
+    renderLista();
+
+}
+
+
+
+
+
+window.addEventListener("DOMContentLoaded", () => {
+
+    const guardados =
+        localStorage.getItem(
+            "surtidor_productos"
+        );
+
+    if (guardados) {
+
+        productos =
+            JSON.parse(guardados);
+
+        renderLista();
+
+    }
+
+});
