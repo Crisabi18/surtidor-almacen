@@ -1,0 +1,20 @@
+{
+  "name": "Surtidor",
+  "short_name": "Surtidor",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f5f7",
+  "theme_color": "#0071e3",
+  "icons": [
+    {
+      "src": "/img/list.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/list.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

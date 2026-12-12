@@ -1,0 +1,547 @@
+if("serviceWorker" in navigator){
+
+    navigator.serviceWorker
+        .register("service-worker.js");
+
+}
+
+
+let productos = [];
+let indiceActual = -1;
+
+
+function normalizarTexto(texto) {
+    return String(texto || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+
+function obtenerColumnas(encabezados) {
+
+    const columnas = {};
+
+    encabezados.forEach((titulo, indice) => {
+
+        const t = normalizarTexto(titulo);
+
+        if (t.includes("codigo")) {
+            columnas.codigo = indice;
+        }
+
+        if (t.includes("descripcion")) {
+            columnas.descripcion = indice;
+        }
+
+        if (t.includes("pedido")) {
+            columnas.pedido = indice;
+        }
+
+        if (
+            t.includes("existencia")
+        ) {
+            columnas.existencia = indice;
+        }
+
+        if (t.includes("area")) {
+            columnas.area = indice;
+        }
+
+    });
+
+    return columnas;
+}
+
+document
+.getElementById("archivoExcel")
+.addEventListener("change", leerExcel);
+
+document
+.getElementById("archivoExcel")
+.addEventListener("change", function(){
+
+    const archivo =
+        this.files[0];
+
+    document
+        .getElementById("nombreArchivo")
+        .textContent =
+            archivo
+            ? archivo.name
+            : "Ningún archivo seleccionado";
+
+});
+
+function leerExcel(e) {
+
+    document.getElementById("estado").textContent =
+        "Leyendo archivo...";
+
+    const archivo = e.target.files[0];
+
+    if (!archivo) return;
+
+    const lector = new FileReader();
+
+    lector.onload = function(evt) {
+
+        try {
+
+            document.getElementById("estado").textContent =
+                "Procesando Excel...";
+
+            const data = evt.target.result;
+
+            const workbook =
+                XLSX.read(data, { type: "array" });
+
+            const hoja =
+                workbook.Sheets[
+                    workbook.SheetNames[0]
+                ];
+
+                console.log(hoja["!rows"]);
+
+                const filasOcultas =
+                    hoja["!rows"] || [];
+
+                console.log("Filas ocultas:", filasOcultas);
+
+            const filas =
+                XLSX.utils.sheet_to_json(
+                    hoja,
+                    { header: 1 }
+                );
+
+            for(let i=0;i<10;i++){
+                console.log(
+                    "Fila",
+                    i,
+                    filas[i]
+                );
+            }
+
+            procesarFilas(filas, hoja);
+
+        } catch(error) {
+
+            console.error(error);
+
+            document.getElementById("estado").textContent =
+                "Error: " + error.message;
+        }
+
+    };
+
+    lector.readAsArrayBuffer(archivo);
+}
+
+function procesarFilas(filas, hoja) {
+
+    const encabezados = filas[0];
+
+    const columnas =
+        obtenerColumnas(encabezados);
+
+        console.log("Encabezados:", encabezados);
+console.log("Columnas encontradas:", columnas);
+
+document.getElementById("estado").textContent =
+    "Columnas detectadas";
+
+    productos = [];
+
+for (let i = 1; i < filas.length; i++) {
+
+    // Ignorar filas ocultas
+    if (
+        hoja["!rows"] &&
+        hoja["!rows"][i] &&
+        hoja["!rows"][i].hidden
+    ) {
+        console.log("Fila oculta ignorada:", i);
+        continue;
+    }
+
+    const fila = filas[i];
+
+    // Ignorar filas vacías
+    if (!fila || fila.length === 0) {
+        continue;
+    }
+
+    const area = normalizarTexto(
+        fila[columnas.area]
+    );
+
+    console.log(
+        "Area encontrada:",
+        fila[columnas.area]
+    );
+
+    if (!area.includes("almacen")) {
+        continue;
+    }
+
+    productos.push({
+
+        codigo:
+            fila[columnas.codigo] || "",
+
+        descripcion:
+            fila[columnas.descripcion] || "",
+
+        pedido:
+            fila[columnas.pedido] || "",
+
+        existencia:
+            fila[columnas.existencia] || "",
+
+        surtido: ""
+
+    });
+
+}
+
+    console.log(
+    "Productos encontrados:",
+    productos.length
+);
+
+document.getElementById("estado").textContent =
+    `${productos.length} productos encontrados`;
+
+    renderLista();
+}
+
+function renderLista() {
+
+
+
+    const lista =
+        document.getElementById(
+            "listaProductos"
+        );
+
+    lista.innerHTML = "";
+
+    productos.forEach((p, index) => {
+
+        lista.innerHTML += `
+
+        <div
+            class="filaProducto ${obtenerClaseEstado(p)}"
+            onclick="mostrarDetalle(${index})"
+        >
+
+            <div class="codigo">
+                ${p.codigo}
+            </div>
+
+            <div class="descripcion">
+                ${p.descripcion}
+            </div>
+
+            <div class="badges">
+
+                <span class="badge pedido">
+                    Ped: ${p.pedido}
+                </span>
+
+                <span class="badge existencia">
+                    Ex: ${p.existencia}
+                </span>
+
+                ${p.surtido !== undefined && p.surtido !== ""
+                    ? `
+                    <span class="badge surtido">
+                        Sur: ${p.surtido}
+                    </span>
+                    `
+                    : ""
+                }
+
+                <span class="badge estado">
+                    ${p.estado || "PENDIENTE"}
+                </span>
+
+            </div>
+
+        </div>
+
+        `;
+
+    });
+
+}
+document
+.getElementById("listaProductos")
+.addEventListener(
+    "change",
+    mostrarDetalle
+);
+
+function mostrarDetalle(indice) {
+
+    indiceActual = indice;
+
+    console.log("Indice:", indice);
+
+    const p = productos[indice];
+
+    console.log("Producto:", p);
+
+    if (!p) return;
+
+    document
+        .getElementById("modalSurtido")
+        .classList.remove("oculto");
+
+    document
+        .getElementById("contenidoModal")
+        .innerHTML = `
+
+        <h2>${p.codigo}</h2>
+
+        <p>${p.descripcion}</p>
+
+        <p><b>Pedido:</b> ${p.pedido}</p>
+
+        <p><b>Existencia:</b> ${p.existencia}</p>
+
+        <label>
+            Cantidad surtida
+        </label>
+
+        <input
+            type="number"
+            id="txtSurtido"
+            value="${p.surtido || 0}"
+            min="0"
+        >
+
+        <br><br>
+
+        <button onclick="guardarSurtido(${indice})">
+            Guardar
+        </button>
+
+        <button onclick="sinExistencia(${indice})">
+            Sin existencia
+        </button>
+
+    `;
+}
+
+
+document
+.getElementById("btnLimpiar")
+.addEventListener("click", () => {
+
+    productos = [];
+
+    document.getElementById(
+        "listaProductos"
+    ).innerHTML = "";
+
+    document.getElementById(
+        "detalle"
+    ).innerHTML = "";
+
+});
+
+document
+.getElementById("btnExportar")
+.addEventListener(
+    "click",
+    exportarExcel
+);
+
+async function exportarExcel() {
+
+    const workbook =
+        new ExcelJS.Workbook();
+
+    const hoja =
+        workbook.addWorksheet("Surtido");
+
+    hoja.columns = [
+
+        {
+            header: "Código",
+            key: "codigo",
+            width: 20
+        },
+
+        {
+            header: "Descripción",
+            key: "descripcion",
+            width: 50
+        },
+
+        {
+            header: "Pedido",
+            key: "pedido",
+            width: 15
+        },
+
+        {
+            header: "Existencia",
+            key: "existencia",
+            width: 15
+        },
+
+        {
+            header: "Surtido",
+            key: "surtido",
+            width: 15
+        }
+    ];
+
+    productos.forEach((p) => {
+
+        hoja.addRow({
+
+    codigo: p.codigo,
+    descripcion: p.descripcion,
+    pedido: p.pedido,
+    existencia: p.existencia,
+
+    estado:
+        p.completado
+            ? "COMPLETADO"
+            : "PENDIENTE"
+
+});
+
+    });
+
+    const buffer =
+        await workbook.xlsx.writeBuffer();
+
+    const blob =
+        new Blob(
+            [buffer],
+            {
+                type:
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            }
+        );
+
+    const link =
+        document.createElement("a");
+
+    link.href =
+        URL.createObjectURL(blob);
+
+    link.download =
+        "surtido.xlsx";
+
+    link.click();
+
+}
+
+
+
+
+function guardarSurtido(indice){
+
+    const cantidad =
+        Number(
+            document.getElementById("txtSurtido").value
+        );
+
+    const producto =
+        productos[indice];
+
+    const pedido =
+        Number(producto.pedido);
+
+    if(cantidad > pedido){
+
+        alert(
+            "No puedes surtir más de lo pedido"
+        );
+
+        return;
+    }
+
+    producto.surtido = cantidad;
+
+    if(cantidad === pedido){
+
+        producto.estado = "COMPLETO";
+
+    }else if(cantidad > 0){
+
+        producto.estado = "PARCIAL";
+
+    }else{
+
+        producto.estado = "REVISAR";
+
+    }
+
+renderLista();
+
+if(indice < productos.length - 1){
+
+    mostrarDetalle(indice + 1);
+
+}else{
+
+    cerrarModal();
+
+    alert(
+        "Todos los productos fueron recorridos"
+    );
+}
+
+}
+
+function sinExistencia(indice){
+
+    productos[indice].surtido = 0;
+
+    productos[indice].estado =
+        "SIN EXISTENCIA";
+
+renderLista();
+
+if(indice < productos.length - 1){
+
+    mostrarDetalle(indice + 1);
+
+}else{
+
+    cerrarModal();
+
+}
+
+}
+
+function obtenerClaseEstado(p){
+
+    if(p.estado === "COMPLETO"){
+        return "completo";
+    }
+
+    if(p.estado === "PARCIAL"){
+        return "parcial";
+    }
+
+    if(p.estado === "SIN EXISTENCIA"){
+        return "sinexistencia";
+    }
+
+    return "";
+}
+
+function cerrarModal(){
+
+    document
+        .getElementById("modalSurtido")
+        .classList.add("oculto");
+
+}

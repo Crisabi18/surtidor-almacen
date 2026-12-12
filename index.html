@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="./img/list.png">
+    <link rel="icon" type="image/png" href="img/list.png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+    <link rel="stylesheet" href="style.css"> 
+    <link rel="manifest" href="manifest.json">
+    <title>Pedidos</title>
+</head>
+<body>
+    <input
+    type="file"
+    id="archivoExcel"
+    accept=".xlsx,.xls"
+    hidden 
+    >
+
+<button id="btnSeleccionarArchivo">
+    <label style="color:white;"
+    for="archivoExcel"
+    class="btnArchivo">
+
+    📊 Seleccionar Excel
+
+</label>
+</button>
+
+<!-- <span id="nombreArchivo" style="color:white;">
+    Ningún archivo seleccionado
+</span> -->
+
+<button style="padding:12px;" id="btnLimpiar">
+    Borrar Lista
+</button>
+
+<button style="padding:12px;" id="btnExportar">
+    Exportar Excel
+</button>
+
+<div style="color:white;" id="estado">Esperando archivo...</div>
+
+<hr>
+
+<div id="listaProductos"></div>
+
+<hr>
+
+<div id="detalle"></div>
+
+
+<div id="modalSurtido" class="modal oculto">
+
+    <div class="modal-contenido">
+
+        <div id="contenidoModal"></div>
+
+        <button onclick="cerrarModal()">
+            Cerrar
+        </button>
+
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+<script src="service-worker.js"></script>
+</body>
+</html>
