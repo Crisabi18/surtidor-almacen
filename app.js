@@ -345,6 +345,10 @@ function mostrarDetalle(indice) {
             Sin existencia
         </button>
 
+        <button onclick="yaColocado(${indice})">
+            Ya colocado
+        </button>
+
     `;
 }
 
@@ -541,7 +545,7 @@ if(indice < productos.length - 1){
 
 function obtenerClaseEstado(p){
 
-    if(p.estado === "COMPLETO"){
+    if(["COMPLETO", "COLOCADO"].includes(p.estado)){
         return "completo";
     }
 
@@ -573,6 +577,33 @@ function limpiarLista(){
     );
 
     renderLista();
+
+}
+
+function yaColocado(indice){
+
+    const producto =
+        productos[indice];
+
+    producto.surtido =
+        producto.pedido;
+
+    producto.estado =
+        "COLOCADO";
+
+    guardarDatos();
+
+    renderLista();
+
+    if(indice < productos.length - 1){
+
+        mostrarDetalle(indice + 1);
+
+    }else{
+
+        cerrarModal();
+
+    }
 
 }
 
