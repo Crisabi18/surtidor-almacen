@@ -109,10 +109,12 @@ function leerExcel(e) {
             const workbook =
                 XLSX.read(data, { type: "array" });
 
-            const hoja =
-                workbook.Sheets[
-                    workbook.SheetNames[0]
-                ];
+            const hoja = workbook.Sheets["pedido"];
+
+            if (!hoja) {
+                alert("No se encontró la hoja SURTIDO");
+                return;
+            }
 
                 console.log(hoja["!rows"]);
 
@@ -170,48 +172,55 @@ for (let i = 1; i < filas.length; i++) {
     // Ignorar filas ocultas
     if (
         hoja["!rows"] &&
-        hoja["!rows"][i] &&
-        hoja["!rows"][i].hidden
+        hoja["!rows"][i]?.hidden
     ) {
-        console.log("Fila oculta ignorada:", i);
         continue;
     }
 
     const fila = filas[i];
 
-    // Ignorar filas vacías
     if (!fila || fila.length === 0) {
         continue;
     }
 
-    const area = normalizarTexto(
-        fila[columnas.area]
-    );
+    const codigo = fila[columnas.codigo];
 
-    console.log(
-        "Area encontrada:",
-        fila[columnas.area]
-    );
-
-    if (!area.includes("almacen")) {
+    if (!codigo || String(codigo).trim() === "") {
         continue;
     }
 
+    // Obtener área
+    const area = columnas.area !== undefined
+        ? normalizarTexto(fila[columnas.area])
+        : "s/i";
+
+    // Filtrar únicamente si conocemos el área
+    if (area !== "s/i" && !area.includes("almacen")) {
+        continue;
+    }
+
+    // Obtener existencia
+    const existencia = columnas.existencia !== undefined
+        ? (fila[columnas.existencia] ?? "S/I")
+        : "S/I";
+
     productos.push({
 
-        codigo:
-            fila[columnas.codigo] || "",
+        codigo: codigo,
 
         descripcion:
-            fila[columnas.descripcion] || "",
+            fila[columnas.descripcion] ?? "",
 
         pedido:
-            fila[columnas.pedido] || "",
+            fila[columnas.pedido] ?? 0,
 
-        existencia:
-            fila[columnas.existencia] || "",
+        existencia: existencia,
 
-        surtido: ""
+        area: area === "s/i" ? "S/I" : area,
+
+        surtido: "",
+
+        estado: ""
 
     });
 
@@ -248,6 +257,10 @@ function renderLista() {
             class="filaProducto ${obtenerClaseEstado(p)}"
             onclick="mostrarDetalle(${index})"
         >
+
+            <div class="numeroProducto">
+                ${index + 1}
+            </div>
 
             <div class="codigo">
                 ${p.codigo}
@@ -353,19 +366,49 @@ function mostrarDetalle(indice) {
 }
 
 
-document
-.getElementById("btnLimpiar")
+document.getElementById("btnLimpiar")
 .addEventListener("click", () => {
 
+    const confirmar = confirm(
+        "¿Seguro que deseas borrar la lista y todos sus avances?"
+    );
+
+    if (!confirmar) return;
+
+    // Vaciar productos
     productos = [];
 
-    document.getElementById(
-        "listaProductos"
-    ).innerHTML = "";
+    // Eliminar los datos guardados
+    localStorage.removeItem("surtidor_productos");
+    localStorage.removeItem("surtidor_indice");
 
-    document.getElementById(
-        "detalle"
-    ).innerHTML = "";
+    // Reiniciar producto seleccionado
+    indiceActual = -1;
+
+    // Limpiar pantalla
+    renderLista();
+
+    // Cerrar modal si está abierto
+    cerrarModal();
+
+    // Limpiar selector de Excel
+    document.getElementById("archivoExcel").value = "";
+
+    // Limpiar nombre del archivo
+    const nombreArchivo =
+        document.getElementById("nombreArchivo");
+
+    if (nombreArchivo) {
+        nombreArchivo.textContent =
+            "Ningún archivo seleccionado";
+    }
+
+    // Actualizar mensaje
+    const estado = document.getElementById("estado");
+
+    if (estado) {
+        estado.textContent = "Lista eliminada";
+    }
 
 });
 
@@ -606,7 +649,6 @@ function yaColocado(indice){
     }
 
 }
-
 
 
 
