@@ -258,9 +258,7 @@ function renderLista() {
             onclick="mostrarDetalle(${index})"
         >
 
-            <div class="numeroProducto">
-                ${index + 1}
-            </div>
+
 
             <div class="codigo">
                 ${p.codigo}
