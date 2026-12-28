@@ -112,7 +112,7 @@ function leerExcel(e) {
             const hoja = workbook.Sheets["pedido"];
 
             if (!hoja) {
-                alert("No se encontró la hoja SURTIDO");
+                alert("No se encontró la hoja pedido");
                 return;
             }
 
