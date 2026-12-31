@@ -438,18 +438,43 @@ document
 
 async function exportarExcel() {
 
-    const workbook =
-        new ExcelJS.Workbook();
+    if (productos.length === 0) {
+        alert("No hay productos para exportar.");
+        return;
+    }
 
-    const hoja =
-        workbook.addWorksheet("Surtido");
+    // Pedir nombre del archivo
+    let nombre = prompt(
+        "¿Con qué nombre deseas guardar el Excel?",
+        "Surtido_Almacen"
+    );
 
+    if (nombre === null) return;
+
+    nombre = nombre.trim();
+
+    if (nombre === "") {
+        alert("Debes escribir un nombre.");
+        return;
+    }
+
+    // Quitar caracteres no permitidos
+    nombre = nombre.replace(/[\\/:*?"<>|]/g, "_");
+
+    // Evitar duplicar la extensión
+    nombre = nombre.replace(/\.xlsx$/i, "");
+
+    const workbook = new ExcelJS.Workbook();
+
+    const hoja = workbook.addWorksheet("Surtido");
+
+    // Columnas del Excel
     hoja.columns = [
 
         {
             header: "Código",
             key: "codigo",
-            width: 20
+            width: 22
         },
 
         {
@@ -465,58 +490,144 @@ async function exportarExcel() {
         },
 
         {
-            header: "Existencia",
+            header: "Existencia Alm",
             key: "existencia",
-            width: 15
+            width: 20
         },
 
         {
             header: "Surtido",
             key: "surtido",
             width: 15
+        },
+
+        {
+            header: "Estado",
+            key: "estado",
+            width: 22
         }
+
     ];
 
+    // Agregar productos
     productos.forEach((p) => {
 
         hoja.addRow({
 
-    codigo: p.codigo,
-    descripcion: p.descripcion,
-    pedido: p.pedido,
-    existencia: p.existencia,
+            codigo: p.codigo,
 
-    estado:
-        p.completado
-            ? "COMPLETADO"
-            : "PENDIENTE"
+            descripcion: p.descripcion,
 
-});
+            pedido: p.pedido,
+
+            existencia: p.existencia,
+
+            surtido:
+                p.surtido === "" ||
+                p.surtido === undefined
+                    ? ""
+                    : Number(p.surtido),
+
+            estado: p.estado || "SIN CAPTURAR"
+
+        });
 
     });
 
-    const buffer =
-        await workbook.xlsx.writeBuffer();
+    // Diseño de encabezados
+    const encabezado = hoja.getRow(1);
 
-    const blob =
-        new Blob(
-            [buffer],
-            {
-                type:
+    encabezado.font = {
+        bold: true,
+        color: { argb: "FFFFFFFF" }
+    };
+
+    encabezado.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF334155" }
+    };
+
+    encabezado.alignment = {
+        vertical: "middle",
+        horizontal: "center"
+    };
+
+    encabezado.height = 28;
+
+    // Colorear estados
+    hoja.eachRow((fila, numero) => {
+
+        if (numero === 1) return;
+
+        const estado = fila.getCell(6).value;
+
+        let color = "FFFFFFFF";
+
+        if (
+            estado === "COMPLETO" ||
+            estado === "COLOCADO"
+        ) {
+            color = "FFDCFCE7";
+        }
+
+        if (estado === "PARCIAL") {
+            color = "FFFEF3C7";
+        }
+
+        if (estado === "SIN EXISTENCIA") {
+            color = "FFFEE2E2";
+        }
+
+        fila.getCell(6).fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: color }
+        };
+
+    });
+
+    // Activar filtros
+    hoja.autoFilter = {
+        from: "A1",
+        to: "F1"
+    };
+
+    // Congelar encabezados
+    hoja.views = [
+        {
+            state: "frozen",
+            ySplit: 1
+        }
+    ];
+
+    // Generar archivo
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob(
+        [buffer],
+        {
+            type:
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            }
-        );
+        }
+    );
 
-    const link =
-        document.createElement("a");
+    const url = URL.createObjectURL(blob);
 
-    link.href =
-        URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
-    link.download =
-        "surtido.xlsx";
+    link.href = url;
+    link.download = `${nombre}.xlsx`;
+
+    document.body.appendChild(link);
 
     link.click();
+
+    link.remove();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
 
 }
 
