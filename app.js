@@ -139,6 +139,13 @@ function leerExcel(e) {
 
             procesarFilas(filas, hoja);
 
+            localStorage.setItem("surtidor_nombreExcel", archivo.name);
+
+            localStorage.setItem(
+                "surtidor_totalProductos",
+                productos.length
+            );
+
         } catch(error) {
 
             console.error(error);
@@ -240,7 +247,17 @@ document.getElementById("estado").textContent =
 
 function renderLista() {
 
+    productos.sort((a, b) => {
 
+    const aBKX = String(a.codigo).toUpperCase().startsWith("BKX");
+    const bBKX = String(b.codigo).toUpperCase().startsWith("BKX");
+
+    if (aBKX && !bBKX) return 1;
+    if (!aBKX && bBKX) return -1;
+
+    return 0;
+
+    });
 
     const lista =
         document.getElementById(
@@ -379,6 +396,8 @@ document.getElementById("btnLimpiar")
     // Eliminar los datos guardados
     localStorage.removeItem("surtidor_productos");
     localStorage.removeItem("surtidor_indice");
+    localStorage.removeItem("surtidor_nombreExcel");
+    localStorage.removeItem("surtidor_totalProductos");
 
     // Reiniciar producto seleccionado
     indiceActual = -1;
@@ -664,6 +683,29 @@ window.addEventListener("DOMContentLoaded", () => {
             JSON.parse(guardados);
 
         renderLista();
+
+    const nombreExcel =
+        localStorage.getItem("surtidor_nombreExcel");
+
+    const totalProductos =
+        localStorage.getItem("surtidor_totalProductos");
+
+    const nombreArchivo =
+        document.getElementById("nombreArchivo");
+
+    const estado =
+        document.getElementById("estado");
+
+    if (nombreArchivo && nombreExcel) {
+
+        nombreArchivo.textContent = nombreExcel;
+
+    }
+
+    if (estado && totalProductos !== null) {
+
+        estado.textContent =
+            `${totalProductos} productos encontrados`;} 
 
     }
 
